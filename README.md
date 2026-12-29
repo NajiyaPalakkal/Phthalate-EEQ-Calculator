@@ -1,46 +1,63 @@
 # Phthalate EEQ Calculator
 
-A small project showing how to estimate which phthalate contributes most to the estrogenic activity of a chemical mixture, using public literature values and simulated concentrations.
+Which phthalate contributes most to the estrogenic activity of a chemical mixture, and how much does the answer depend on which published potency values are used?
 
-## Question
-In a mixture of phthalates, is the chemical present in the highest amount also the one contributing most to estrogenic activity?
+This project has two parts: a spreadsheet calculation (Part 1) and a Python uncertainty analysis (Part 2). It uses published potency values and **simulated** concentrations. No unpublished or restricted data are used.
 
 ## Method
-1. For each phthalate, the concentration is multiplied by its relative estrogenic potency (REP, relative to 17β-estradiol = 1). This gives the estradiol equivalent (EEQ).
-2. EEQ values are added together to give a mixture-level value (ΣEEQ), assuming concentration addition.
+1. For each phthalate, concentration x relative estrogenic potency (REP, relative to 17β-estradiol = 1) gives the estradiol equivalent (EEQ).
+2. EEQs are added to give a mixture total (ΣEEQ), assuming concentration addition.
 3. Each compound's percentage contribution to ΣEEQ is calculated.
 
-## Data
-- **REP values:** Table 1 of Arfaeinia et al. (2020), *Microchemical Journal* 155, 104719. https://doi.org/10.1016/j.microc.2020.104719
-- **Concentrations:** simulated example values chosen to illustrate the method. They are not measured data.
-- DMP and DnOP are excluded because the paper reports no estrogenic potential value for them.
-- No unpublished or restricted data are used in this project.
+## Part 1: Spreadsheet calculation
+File: `Project 1-Phthalate eeq calculator.xlsx` (formulas and bar chart included).
 
-## Files
-- `Project 1-Phthalate eeq calculator.xlsx`: the calculation (formulas included) and a bar chart.
+REP values from Arfaeinia et al. (2020), Table 1. Simulated concentrations (µg/L): DEP 20, DnBP 30, BBP 10, DEHP 100.
 
-## Results (with the simulated concentrations)
+| Compound | REP | Contribution to ΣEEQ |
+|---|---|---|
+| DEP | 5 × 10⁻⁷ | 0.3% |
+| DnBP | 4.1 × 10⁻⁵ | 37.6% |
+| BBP | 2 × 10⁻⁴ | 61.2% |
+| DEHP | 3 × 10⁻⁷ | 0.9% |
 
-| Compound | Concentration (µg/L, simulated) | REP | Contribution to ΣEEQ |
+ΣEEQ = 0.00327 µg E2-equivalents/L. DEHP has the highest concentration but contributes under 1%, because its potency is very low.
+
+## Part 2: Uncertainty analysis in Python
+File: `phthalate_eeq_uncertainty.ipynb` (Google Colab notebook).
+
+Published REP values differ between studies. Here the calculation is repeated 10,000 times. In each round, every compound's REP is picked at random between its lowest and highest published value (log scale; DEHP picked evenly between 0 and its upper value; DEP fixed). The compound with the largest EEQ in that round "wins".
+
+| Compound | Lowest REP | Highest REP | Sources |
 |---|---|---|---|
-| DEP | 20 | 5 × 10⁻⁷ | 0.3% |
-| DnBP | 30 | 4.1 × 10⁻⁵ | 37.6% |
-| BBP | 10 | 2 × 10⁻⁴ | 61.2% |
-| DEHP | 100 | 3 × 10⁻⁷ | 0.9% |
+| DEP | 5 × 10⁻⁷ | 5 × 10⁻⁷ | Harris 1997; Arfaeinia 2020 (same value, one independent source) |
+| DnBP | 1 × 10⁻⁷ | 4.1 × 10⁻⁵ | Harris 1997; Arfaeinia 2020 |
+| BBP | 1 × 10⁻⁶ | 2 × 10⁻⁴ | Harris 1997; Arfaeinia 2020 |
+| DEHP | 0 (inactive) | 3 × 10⁻⁷ | Harris 1997; Arfaeinia 2020 |
 
-ΣEEQ = 0.00327 µg E2-equivalents/L.
+**Result (about, varies by a point or two per run):** BBP is the top contributor in about 61% of rounds, DnBP in about 36%, DEHP in about 3%, and DEP in 0%.
 
-**Interpretation:** DEHP has the highest concentration but contributes under 1% of the estrogenic activity, because its potency is very low. BBP has the lowest concentration of the three main compounds but contributes the most (61%) because it is much more potent. A concentration-only view would rank the compounds differently from an activity-based view.
+![Top contributor to estrogenic activity](top_contributor_plot.png)
+
+**Interpretation:** BBP is the most likely top contributor, but DnBP wins a large share of rounds, so the ranking depends on which study's potency values are used.
+
+## Sources
+- Arfaeinia L, et al. (2020). Phthalate acid esters (PAEs) in highly acidic juice packaged in PET container. *Microchemical Journal* 155, 104719. https://doi.org/10.1016/j.microc.2020.104719
+- Harris CA, Henttu P, Parker MG, Sumpter JP (1997). The estrogenic activity of phthalate esters in vitro. *Environmental Health Perspectives* 105(8), 802-811. https://doi.org/10.1289/ehp.97105802
+- Milligan SR, Balasubramanian AV, Kalita JC (1998). Relative potency of xenobiotic estrogens in an acute in vivo mammalian assay. *Environmental Health Perspectives* 106, 23-26.
 
 ## Limitations
-- Concentrations are simulated, so the results show the method, not a real exposure.
-- Assumes concentration addition (no synergy or antagonism).
-- REP values vary between studies and assays; one published set is used here.
-- The source paper's own estrogenic risk conclusion is mixed: its abstract says the average ΣEEQ (above 1 ng E2/L) could have long-term adverse effects, while Section 3.3.2 says its results did not raise serious concerns. This project uses only the paper's REP values, not its risk conclusion.
+- Concentrations are simulated, so results show the method, not a real exposure.
+- Only a small number of sources are used, and REP values come from different assays. The range reflects assay differences, not only random variation.
+- The original source of Arfaeinia's REP values was not traced; its DEP value matches Harris's.
+- In an in vivo mouse assay, Milligan et al. (1998) found no effect of BBP or DBP at doses up to 10⁻⁴ mol (it tested dioctyl phthalate, not DEHP), so in vivo potency may be lower than the in vitro values used here.
+- Assumes concentration addition (no synergy or antagonism) and independent random sampling of each REP.
+- The source paper (Arfaeinia et al.) gives a mixed estrogenic risk conclusion: its abstract says the average ΣEEQ could have long-term adverse effects, while Section 3.3.2 says it did not raise serious concerns. This project uses only its REP values, not its risk conclusion.
 - This is an illustration, not a regulatory risk assessment.
+- Earlier cells in the notebook that use a 0.5 to 2 times range were practice and are not part of the final result.
 
 ## Background
-This project was inspired by my MSc research on phthalate migration from PET food packaging. It uses only public data.
+Inspired by my MSc research on phthalate migration from PET food packaging. Only public data are used here.
 
 ## Author
 Najiya P · linkedin.com/in/najiyapalakkal
